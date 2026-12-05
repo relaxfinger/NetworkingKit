@@ -38,6 +38,13 @@ public protocol NetworkRequest<Client, Response>: Sendable {
     /// Overrides the cache behavior for this request when the client's transport
     /// supports request-level cache policies. `nil` uses the transport default.
     var cachePolicy: NetworkCachePolicy? { get }
+
+    /// A complete URL that replaces `client.baseURL` and `path`, such as a signed download
+    /// link returned by the service. `nil`, the default, resolves `path` against the base URL.
+    ///
+    /// The selected profile's interceptors still run. When the URL's host is not the client's
+    /// own, select a profile that does not attach credentials.
+    var absoluteURL: URL? { get }
     
     // MARK: - Execution
     func execute() async throws -> Response

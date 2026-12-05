@@ -33,7 +33,7 @@ https://github.com/relaxfinger/NetworkingKit.git
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/relaxfinger/NetworkingKit.git", from: "2.5.1")
+    .package(url: "https://github.com/relaxfinger/NetworkingKit.git", from: "2.6.0")
 ]
 ```
 
