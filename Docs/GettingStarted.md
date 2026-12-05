@@ -104,6 +104,27 @@ struct UpdateUserRequest: AccountRequest, RestfulRequest {
 
 Use `EmptyResponse` for successful endpoints that intentionally return no body, such as `204 No Content`.
 
+Use `RawDataResponse` when the endpoint returns a file, such as audio or an image; `execute()` returns the received bytes in `data`. When the service hands back a complete link, for example a signed download URL, return it from `absoluteURL` and the request uses it instead of the base URL and `path`:
+
+```swift
+struct DownloadClipRequest: AccountRequest, RestfulRequest {
+    typealias Response = RawDataResponse
+
+    let link: URL
+
+    var absoluteURL: URL? { link }
+    var path: String { "" }
+    var method: HTTPMethod { .get }
+    var queryItems: [URLQueryItem]? { nil }
+    var body: (any Encodable & Sendable)? { nil }
+    var contentType: String? { nil }
+}
+
+let clip = try await DownloadClipRequest(link: signedLink).execute().data
+```
+
+The selected profile's interceptors still run for an absolute URL. When its host is not the client's own, select a profile that does not attach credentials.
+
 ## 4. Define GraphQL requests
 
 `GraphQLRequest` provides `/graphql`, `POST`, and JSON request headers. Override those defaults only when the server is different.

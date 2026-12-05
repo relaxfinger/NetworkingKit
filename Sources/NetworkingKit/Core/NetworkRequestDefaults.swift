@@ -36,7 +36,7 @@ private func performRequest<Request: NetworkRequest>(
     catch { throw NetworkError.interceptorFailed(message: error.localizedDescription) }
 
     let requestID = urlRequest.value(forHTTPHeaderField: "X-Request-ID") ?? UUID().uuidString
-    let context = NetworkRequestContext(id: requestID, method: request.method, url: urlRequest.url ?? request.client.baseURL)
+    let context = NetworkRequestContext(id: requestID, method: request.method, url: urlRequest.url ?? request.absoluteURL ?? request.client.baseURL)
     let startedAt = Date()
     await notify(.started(context), for: request.client)
     if let controller = request.client.executionController { await controller.acquire() }
@@ -111,6 +111,9 @@ private func executeAdaptedRequest<Request: NetworkRequest>(
         if httpResponse.statusCode == NetworkConstants.HTTPStatus.unauthorized { throw NetworkError.unauthorized(headers: headers, body: transformedData) }
         throw NetworkError.http(statusCode: httpResponse.statusCode, headers: headers, body: transformedData)
     }
+    if Request.Response.self == RawDataResponse.self {
+        return (RawDataResponse(data: transformedData) as! Request.Response, httpResponse.statusCode)
+    }
     guard !transformedData.isEmpty else {
         guard Request.Response.self == EmptyResponse.self else { throw NetworkError.emptyResponse }
         return (EmptyResponse() as! Request.Response, httpResponse.statusCode)
@@ -124,9 +127,11 @@ public extension NetworkRequest {
     var headers: [String: String]? { nil }
     var timeoutInterval: TimeInterval { clientProfile.configuration.timeoutInterval }
     var cachePolicy: NetworkCachePolicy? { nil }
+    var absoluteURL: URL? { nil }
 
     func buildURLRequest() throws -> URLRequest {
-        guard var components = URLComponents(url: client.baseURL.appendingPathComponent(path), resolvingAgainstBaseURL: false) else { throw NetworkError.invalidURL }
+        let resolvedURL = absoluteURL ?? client.baseURL.appendingPathComponent(path)
+        guard var components = URLComponents(url: resolvedURL, resolvingAgainstBaseURL: false) else { throw NetworkError.invalidURL }
         if let rest = self as? any RestfulRequest, let items = rest.queryItems, !items.isEmpty { components.queryItems = items }
         guard let url = components.url else { throw NetworkError.invalidURL }
         var request = URLRequest(url: url)

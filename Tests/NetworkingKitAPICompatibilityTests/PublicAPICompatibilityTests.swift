@@ -53,6 +53,8 @@ final class PublicAPICompatibilityTests: XCTestCase {
         await metricsObserver.record(.finished(.init(id: "contract", method: .get, url: client.baseURL), .init(statusCode: 200, duration: 0.01, error: nil)))
         _ = await metrics.snapshot()
         _ = RequestIDInterceptor()
+        _ = RawDataResponse(data: Data())
+        XCTAssertNil(restRequest.absoluteURL)
         _ = RetryPolicy(maxAttempts: 3)
         _ = NetworkConfiguration(timeoutInterval: 15)
         _ = CertificatePinningEvaluator(pinnedCertificates: [:])

@@ -104,6 +104,27 @@ struct UpdateUserRequest: AccountRequest, RestfulRequest {
 
 成功但无 body 的接口（例如 `204 No Content`）使用 `EmptyResponse` 作为响应类型。
 
+接口返回文件（例如音频、图片）时使用 `RawDataResponse`，`execute()` 在 `data` 里返回收到的原始字节。服务端给出完整链接（例如带签名的下载地址）时，从 `absoluteURL` 返回它，请求就用这个地址，不再拼接 base URL 和 `path`：
+
+```swift
+struct DownloadClipRequest: AccountRequest, RestfulRequest {
+    typealias Response = RawDataResponse
+
+    let link: URL
+
+    var absoluteURL: URL? { link }
+    var path: String { "" }
+    var method: HTTPMethod { .get }
+    var queryItems: [URLQueryItem]? { nil }
+    var body: (any Encodable & Sendable)? { nil }
+    var contentType: String? { nil }
+}
+
+let clip = try await DownloadClipRequest(link: signedLink).execute().data
+```
+
+使用绝对地址时，所选 profile 的拦截器照常执行。地址的 host 不是 client 自己的服务时，请选择不附带凭据的 profile。
+
 ## 4. 定义 GraphQL 请求
 
 `GraphQLRequest` 默认提供 `/graphql`、`POST` 和 JSON 请求 Header。只有服务端不一致时才覆盖这些默认值。

@@ -367,6 +367,53 @@ final class NetworkingKitTests: XCTestCase {
         XCTAssertEqual(response, EmptyResponse())
     }
 
+    func testRawDataResponseReturnsBytesWithoutDecoding() async throws {
+        let bytes = Data([0xFF, 0xFB, 0x90, 0x00])
+        let client = makeClient { request in
+            (.init(url: try! XCTUnwrap(request.url), statusCode: 200, httpVersion: nil, headerFields: nil)!, bytes)
+        }
+
+        let response = try await DownloadRequest(client: client, absoluteURL: nil).execute()
+
+        XCTAssertEqual(response.data, bytes)
+    }
+
+    func testRawDataResponseAcceptsAnEmptyBody() async throws {
+        let client = makeClient()
+
+        let response = try await DownloadRequest(client: client, absoluteURL: nil).execute()
+
+        XCTAssertEqual(response, RawDataResponse(data: Data()))
+    }
+
+    func testRawDataResponseStillReportsHTTPFailures() async {
+        let client = makeClient { request in
+            (.init(url: try! XCTUnwrap(request.url), statusCode: 404, httpVersion: nil, headerFields: nil)!, Data("gone".utf8))
+        }
+
+        do {
+            _ = try await DownloadRequest(client: client, absoluteURL: nil).execute()
+            XCTFail("Expected an HTTP error")
+        } catch let error as NetworkError {
+            XCTAssertEqual(error.statusCode, 404)
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+    }
+
+    func testAbsoluteURLReplacesBaseURLAndPathAndKeepsItsQuery() async throws {
+        let link = try XCTUnwrap(URL(string: "https://files.example.net/audio/clip.mp3?token=abc"))
+        let client = makeClient { request in
+            XCTAssertEqual(request.url, link)
+            return (.init(url: link, statusCode: 200, httpVersion: nil, headerFields: nil)!, Data([1, 2, 3]))
+        }
+        let request = DownloadRequest(client: client, absoluteURL: link)
+
+        XCTAssertEqual(try request.buildURLRequest().url, link)
+        let response = try await request.execute()
+        XCTAssertEqual(response.data, Data([1, 2, 3]))
+    }
+
     func testClientConfigurationProvidesDefaultTimeout() throws {
         let expectedTimeout: TimeInterval = 12
         let client = makeClient(configuration: NetworkConfiguration(timeoutInterval: expectedTimeout))
@@ -570,6 +617,17 @@ private struct DeleteUserRequest: RestfulRequest {
     let id: String
     var path: String { "users/\(id)" }
     var method: HTTPMethod { .delete }
+    var queryItems: [URLQueryItem]? { nil }
+    var body: (any Encodable & Sendable)? { nil }
+    var contentType: String? { nil }
+}
+
+private struct DownloadRequest: RestfulRequest {
+    typealias Response = RawDataResponse
+    let client: TestClient
+    let absoluteURL: URL?
+    var path: String { "files/clip.mp3" }
+    var method: HTTPMethod { .get }
     var queryItems: [URLQueryItem]? { nil }
     var body: (any Encodable & Sendable)? { nil }
     var contentType: String? { nil }

@@ -2,6 +2,13 @@
 
 All notable changes to NetworkingKit are documented in this file.
 
+## 2.6.0 - 2026-12-05
+
+### Added
+
+- Add `RawDataResponse` so a request can return the received bytes, for files such as audio and images, without wrapping them in JSON.
+- Add `NetworkRequest.absoluteURL`, defaulting to `nil`, so a complete link returned by the service (for example a signed download URL) runs through the client's transport, interceptors, retry, and observers.
+
 ## 2.5.1 - 2026-08-14
 
 ### Added
