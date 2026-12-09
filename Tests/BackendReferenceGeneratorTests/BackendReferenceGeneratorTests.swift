@@ -115,7 +115,7 @@ final class BackendReferenceGeneratorTests: XCTestCase {
 
             nonisolated enum BandUpAPIEndpoint {
                 private static let feedbackEndpointURLStringKey = "BandUpFeedbackEndpointURL"
-                private static let defaultFeedbackEndpointURLString = "https://xcbyvombxwnxuxydhfcj.supabase.co/functions/v1/generate-feedback"
+                private static let defaultFeedbackEndpointURLString = "https://api.example.com/v1/feedback"
                 private static let defaultFeedbackEndpointURL = URL(string: defaultFeedbackEndpointURLString)!
 
                 static let timeoutSeconds: TimeInterval = 30
@@ -167,11 +167,11 @@ final class BackendReferenceGeneratorTests: XCTestCase {
         )
 
         XCTAssertEqual(servers.first?.name, "BandUpAPIClient")
-        XCTAssertEqual(servers.first?.baseURL, "https://xcbyvombxwnxuxydhfcj.supabase.co")
+        XCTAssertEqual(servers.first?.baseURL, "https://api.example.com")
         XCTAssertEqual(servers.first?.configuration.first(where: { $0.0 == "timeoutInterval" })?.1, "30")
         XCTAssertEqual(endpoints.first?.feature, "Feedback")
         XCTAssertEqual(endpoints.first?.method, "POST")
-        XCTAssertEqual(endpoints.first?.path, "functions/v1/generate-feedback")
+        XCTAssertEqual(endpoints.first?.path, "v1/feedback")
     }
 
     func testResolvesInterpolatedStaticPathAndFormatsDynamicSegments() {
@@ -194,7 +194,7 @@ final class BackendReferenceGeneratorTests: XCTestCase {
             import Foundation
 
             nonisolated enum BandUpAPIEndpoint {
-                private static let defaultFeedbackEndpointURLString = "https://xcbyvombxwnxuxydhfcj.supabase.co/functions/v1/generate-feedback"
+                private static let defaultFeedbackEndpointURLString = "https://api.example.com/v1/feedback"
                 private static let defaultFeedbackEndpointURL = URL(string: defaultFeedbackEndpointURLString)!
                 static let timeoutSeconds: TimeInterval = 30
 
@@ -243,11 +243,11 @@ final class BackendReferenceGeneratorTests: XCTestCase {
 
         XCTAssertEqual(
             paths["GenerateFeedbackRequest"],
-            "functions/v1/generate-feedback/feedback"
+            "v1/feedback/feedback"
         )
         XCTAssertEqual(
             paths["FeedbackHistoryDetailRequest"],
-            "functions/v1/generate-feedback/feedback-history/{id}"
+            "v1/feedback/feedback-history/{id}"
         )
         XCTAssertFalse(paths.values.contains { $0.contains(#"\("#) })
     }
