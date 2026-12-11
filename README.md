@@ -7,6 +7,7 @@ NetworkingKit is a native Swift networking library for iOS, macOS, tvOS, and wat
 ## Highlights
 
 - Typed REST and GraphQL requests with `async/await` and Combine.
+- Raw file downloads and absolute URLs, such as signed links, through the same request pipeline.
 - Client profiles for shared headers, authentication, timeouts, retries, and localized errors on one base URL.
 - Interceptors for headers, signing, authentication, logging, response envelopes, and test behavior.
 - HTTP caching with memory or disk storage, per-request policies, stale-while-revalidate, ETag/`304`, `Vary`, offline reads, and concurrent request coalescing.
@@ -143,7 +144,7 @@ The README is intentionally the shortest path to a first request. Use the detail
 | Topic | English | 简体中文 |
 | --- | --- | --- |
 | Documentation index | [Docs](Docs/README.md) | [文档索引](Docs/README.zh-Hans.md) |
-| Client, requests, REST, GraphQL, and Combine | [Getting started](Docs/GettingStarted.md) | [快速入门](Docs/GettingStarted.zh-Hans.md) |
+| Client, requests, REST, GraphQL, file downloads, and Combine | [Getting started](Docs/GettingStarted.md) | [快速入门](Docs/GettingStarted.zh-Hans.md) |
 | Multiple request behaviors on one base URL | [Client profiles](Docs/ClientProfiles.md) | [Client Profile](Docs/ClientProfiles.zh-Hans.md) |
 | Memory/disk cache, HTTP semantics, offline mode | [Caching](Docs/Caching.md) | [缓存](Docs/Caching.zh-Hans.md) |
 | Shared request/response processing | [Interceptors](Docs/Interceptors.md) | [拦截器](Docs/Interceptors.zh-Hans.md) |
@@ -156,7 +157,7 @@ The README is intentionally the shortest path to a first request. Use the detail
 
 ## Demo
 
-[`Examples/NetworkingKitDemo`](Examples/NetworkingKitDemo) is a SwiftUI iOS and macOS app that demonstrates two request profiles on one client, REST, GraphQL, interceptors, token refresh wiring, disk caching, a route circuit breaker, concurrency limiting, and localized errors.
+[`Examples/NetworkingKitDemo`](Examples/NetworkingKitDemo) is a SwiftUI iOS and macOS app that demonstrates three request profiles on one client, REST, GraphQL, a raw image download from an absolute URL, interceptors, token refresh wiring, disk caching with a per-request refresh, concurrent request coalescing, a route circuit breaker, concurrency limiting, and localized errors.
 
 ## Development
 

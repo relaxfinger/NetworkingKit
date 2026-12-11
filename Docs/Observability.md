@@ -19,6 +19,10 @@ let observers: [any NetworkObserving] = [
 
 Register `RequestIDInterceptor()` in `interceptors` and this array in the client's `observers` property. NetworkingKit awaits each observer callback. Keep callbacks short, and forward slow export work to an App-owned buffer or task.
 
+## Signed URLs
+
+Observer events carry the full URL, and the query of a signed link passed through `absoluteURL` is a credential. `OSLogNetworkObserver`, `OpenTelemetryNetworkObserver`, and `LoggingInterceptor` all record it unchanged. For a client that sends signed links, use a custom observer that drops the query, and leave `LoggingInterceptor` out of the download profile.
+
 ## Aggregate metrics
 
 `NetworkMetrics` is an actor that tracks completed attempts, successes, failures, transport failures, HTTP status-code counts, and average duration.

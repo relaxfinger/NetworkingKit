@@ -70,9 +70,27 @@ struct SignInRequest: AuthRequest, RestfulRequest {
 
 `clientProfile` 是执行元数据，不是 endpoint 参数。不要通过可变状态切换 Client 的当前 Profile；并发请求可能同时需要不同 Profile。
 
+## 外部链接使用不带凭证的 Profile
+
+设置了 `absoluteURL` 的 Request 仍经过同一个 Client，使用 `defaultProfile` 会把 Bearer Token 发给链接指向的任意 Host。应为下载准备一个不带认证的 Profile：
+
+```swift
+// 在 Client 中：
+let downloadProfile = NetworkClientProfile(
+    interceptors: [RequestIDInterceptor()],
+    configuration: NetworkConfiguration(timeoutInterval: 60)
+)
+
+protocol DownloadRequest: APIRequest where Response == RawDataResponse {}
+
+extension DownloadRequest {
+    var clientProfile: NetworkClientProfile { client.downloadProfile }
+}
+```
+
 ## 判断边界
 
-Base URL、Session、Transport、编解码器和信任策略相同，只有共享请求行为不同时，使用另一个 Profile。Base URL 不同时，使用另一个 Client。只有单个 endpoint 特殊时，可直接覆盖 `headers` 或 `timeoutInterval`，无需新增 Profile。
+Base URL、Session、Transport、编解码器和信任策略相同，只有共享请求行为不同时，使用另一个 Profile。Base URL 不同时，使用另一个 Client；服务端返回的单个链接可以通过 `absoluteURL` 继续使用当前 Client。只有单个 endpoint 特殊时，可直接覆盖 `headers` 或 `timeoutInterval`，无需新增 Profile。
 
 ## 从 2.4 迁移
 

@@ -62,6 +62,8 @@ struct EnvelopeInterceptor: NetworkInterceptor {
 }
 ```
 
+Response transforms also run for `RawDataResponse`. Select a profile without envelope conversion for file downloads, or the transform will receive the file's bytes.
+
 For a heterogeneous envelope, prefer a dedicated concrete response model or a custom `NetworkTransport`; do not introduce unsafe `Any` decoding. The transform hook is best when the envelope has a stable, testable contract.
 
 ## Testing guidance

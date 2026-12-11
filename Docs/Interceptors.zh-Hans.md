@@ -62,6 +62,8 @@ struct EnvelopeInterceptor: NetworkInterceptor {
 }
 ```
 
+响应转换对 `RawDataResponse` 同样生效。文件下载应选择不含信封转换的 Profile，否则转换逻辑会收到文件的原始字节。
+
 异构信封应优先使用具体响应模型或自定义 `NetworkTransport`，不要引入不安全的 `Any` 解码。转换钩子适合契约稳定、可测试的统一信封。
 
 ## 测试建议
