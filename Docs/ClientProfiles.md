@@ -70,9 +70,27 @@ struct SignInRequest: AuthRequest, RestfulRequest {
 
 `clientProfile` is execution metadata, not an endpoint parameter. Do not switch a client's current profile through mutable state: concurrent requests may need different profiles at the same time.
 
+## Use a profile without credentials for external links
+
+A request that sets `absoluteURL` runs through the same client, so `defaultProfile` would send the bearer token to whatever host the link names. Give downloads a profile without authentication:
+
+```swift
+// On the client:
+let downloadProfile = NetworkClientProfile(
+    interceptors: [RequestIDInterceptor()],
+    configuration: NetworkConfiguration(timeoutInterval: 60)
+)
+
+protocol DownloadRequest: APIRequest where Response == RawDataResponse {}
+
+extension DownloadRequest {
+    var clientProfile: NetworkClientProfile { client.downloadProfile }
+}
+```
+
 ## Choose the boundary
 
-Use another profile when the base URL, session, transport, codecs, and trust policy remain the same but shared request behavior differs. Use another client when the base URL differs. A single endpoint exception can still override `headers` or `timeoutInterval` directly without creating a new profile.
+Use another profile when the base URL, session, transport, codecs, and trust policy remain the same but shared request behavior differs. Use another client when the base URL differs; a one-off link returned by the service can stay on the current client through `absoluteURL`. A single endpoint exception can still override `headers` or `timeoutInterval` directly without creating a new profile.
 
 ## Migrate from 2.4
 

@@ -2,6 +2,18 @@
 
 All notable changes to NetworkingKit are documented in this file.
 
+## Unreleased
+
+### Changed
+
+- Demonstrate `RawDataResponse`, `absoluteURL`, a credential-free download profile, request-level cache refresh, and request coalescing in the Demo.
+- Document credentials, caching, logging, pinning, and backend-reference behavior for raw downloads and absolute URLs.
+
+### Fixed
+
+- Correct the caching guide's client example, which created `RequestCoalescingTransport` on every `transport` access and therefore never coalesced requests.
+- Generate a launch screen for the iOS Demo so it runs full screen instead of letterboxed.
+
 ## 2.6.0 - 2026-12-05
 
 ### Added

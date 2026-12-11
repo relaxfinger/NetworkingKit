@@ -16,7 +16,7 @@ let delegate = ServerTrustSessionDelegate(evaluator: evaluator)
 let session = URLSession(configuration: .default, delegate: delegate, delegateQueue: nil)
 ```
 
-Use a dedicated session for the backend that needs pinning. The built-in evaluators return `true` for a host that has no configured pins, so include pins for every host that the session can reach. Keep at least the active and next certificate pins during rotation.
+Use a dedicated session for the backend that needs pinning. The built-in evaluators return `true` for a host that has no configured pins, so include pins for every host that the session can reach, including hosts reached through `NetworkRequest.absoluteURL`. Keep at least the active and next certificate pins during rotation.
 
 ## Public-key hash pinning
 

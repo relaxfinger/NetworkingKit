@@ -123,7 +123,13 @@ struct DownloadClipRequest: AccountRequest, RestfulRequest {
 let clip = try await DownloadClipRequest(link: signedLink).execute().data
 ```
 
-The selected profile's interceptors still run for an absolute URL. When its host is not the client's own, select a profile that does not attach credentials.
+Before you use these in production:
+
+- The selected profile's interceptors still run for an absolute URL. When its host is not the client's own, select a [profile that does not attach credentials](ClientProfiles.md#use-a-profile-without-credentials-for-external-links).
+- Leave `queryItems` as `nil` for a signed link. Non-empty query items replace the link's own query, including its signature.
+- `RawDataResponse` holds the whole file in memory. For very large files, use a `URLSession` download task instead.
+- An empty body is returned as empty data, and a non-success status still throws `NetworkError`.
+- Check how downloads interact with [caching](Caching.md#cache-downloaded-files) and [URL logging](Observability.md#signed-urls).
 
 ## 4. Define GraphQL requests
 

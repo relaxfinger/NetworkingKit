@@ -7,6 +7,7 @@ NetworkingKit 是面向 iOS、macOS、tvOS 与 watchOS 的原生 Swift 网络库
 ## 核心能力
 
 - 强类型 REST 与 GraphQL 请求，同时支持 `async/await` 和 Combine。
+- 文件原始字节下载与绝对 URL（例如带签名的链接），复用同一条请求链路。
 - 通过 Client Profile 为同一 Base URL 配置公共 Header、认证、超时、重试和多语言错误。
 - 使用拦截器统一处理 Header、签名、认证、日志、响应信封和测试行为。
 - 支持内存/磁盘 HTTP 缓存、请求级策略、stale-while-revalidate、ETag/`304`、`Vary`、离线读取与并发请求合并。
@@ -143,7 +144,7 @@ README 只保留从安装到首个请求的最短路径。构建生产网络层�
 | 主题 | English | 简体中文 |
 | --- | --- | --- |
 | 文档索引 | [Docs](Docs/README.md) | [文档索引](Docs/README.zh-Hans.md) |
-| Client、Request、REST、GraphQL 与 Combine | [Getting started](Docs/GettingStarted.md) | [快速入门](Docs/GettingStarted.zh-Hans.md) |
+| Client、Request、REST、GraphQL、文件下载与 Combine | [Getting started](Docs/GettingStarted.md) | [快速入门](Docs/GettingStarted.zh-Hans.md) |
 | 同一 Base URL 下的多套请求行为 | [Client profiles](Docs/ClientProfiles.md) | [Client Profile](Docs/ClientProfiles.zh-Hans.md) |
 | 内存/磁盘缓存、HTTP 语义与离线模式 | [Caching](Docs/Caching.md) | [缓存](Docs/Caching.zh-Hans.md) |
 | 统一处理请求与响应 | [Interceptors](Docs/Interceptors.md) | [拦截器](Docs/Interceptors.zh-Hans.md) |
@@ -156,7 +157,7 @@ README 只保留从安装到首个请求的最短路径。构建生产网络层�
 
 ## Demo
 
-[`Examples/NetworkingKitDemo`](Examples/NetworkingKitDemo) 是 iOS 和 macOS SwiftUI 示例，演示同一 Client 的两种请求 Profile、REST、GraphQL、拦截器、Token 刷新接入、磁盘缓存、按路由熔断、并发限制和本地化错误。
+[`Examples/NetworkingKitDemo`](Examples/NetworkingKitDemo) 是 iOS 和 macOS SwiftUI 示例，演示同一 Client 的三种请求 Profile、REST、GraphQL、通过绝对 URL 下载图片原始字节、拦截器、Token 刷新接入、磁盘缓存与请求级刷新、并发请求合并、按路由熔断、并发限制和本地化错误。
 
 ## 开发
 

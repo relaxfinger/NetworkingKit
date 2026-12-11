@@ -16,7 +16,7 @@ let delegate = ServerTrustSessionDelegate(evaluator: evaluator)
 let session = URLSession(configuration: .default, delegate: delegate, delegateQueue: nil)
 ```
 
-为需要 pinning 的后端使用专用 Session。内置 evaluator 对没有配置 pin 的 Host 返回 `true`，因此必须为该 Session 可访问的每个 Host 配置 pin。轮换期间至少保留当前和下一张证书的 pin。
+为需要 pinning 的后端使用专用 Session。内置 evaluator 对没有配置 pin 的 Host 返回 `true`，因此必须为该 Session 可访问的每个 Host 配置 pin，包括通过 `NetworkRequest.absoluteURL` 访问的 Host。轮换期间至少保留当前和下一张证书的 pin。
 
 ## 公钥哈希 Pinning
 

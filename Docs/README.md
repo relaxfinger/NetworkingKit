@@ -6,7 +6,7 @@ These guides are the reference for production use. Read them in the order below 
 
 | Guide | Use it when you need to… |
 | --- | --- |
-| [Getting started](GettingStarted.md) | Organize clients by backend, define typed REST/GraphQL requests, or use Combine. |
+| [Getting started](GettingStarted.md) | Organize clients by backend, define typed REST/GraphQL requests, download files, or use Combine. |
 | [Client profiles](ClientProfiles.md) | Use different shared headers, authentication, timeout, or retry behavior on one base URL. |
 | [Caching](Caching.md) | Improve perceived performance, control offline behavior, or coordinate HTTP cache headers with a backend. |
 | [Interceptors](Interceptors.md) | Add headers, signing, logging, a response envelope, or test-specific request behavior once. |
@@ -29,7 +29,7 @@ These guides are the reference for production use. Read them in the order below 
 ## Important boundaries
 
 - A `NetworkClient` represents one base URL. Different shared behavior on that URL belongs in client profiles.
-- A request describes an endpoint's path, method, query, body, and response type.
+- A request describes an endpoint's path (or absolute URL), method, query, body, and response type.
 - Interceptors own shared request/response behavior; do not repeat it in every request.
 - Transports compose mechanics such as caching and circuit breaking.
 - App code owns product decisions such as which data can be stored offline and how errors appear to users.

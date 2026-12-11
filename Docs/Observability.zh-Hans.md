@@ -19,6 +19,10 @@ let observers: [any NetworkObserving] = [
 
 将 `RequestIDInterceptor()` 注册到 `interceptors`，将上面的数组赋给 Client 的 `observers`。NetworkingKit 会等待每个 Observer 回调完成。回调应保持简短，并把耗时的导出工作转交给 App 管理的缓冲区或任务。
 
+## 带签名的 URL
+
+Observer 事件包含完整 URL，而通过 `absoluteURL` 传入的签名链接，其 query 本身就是凭证。`OSLogNetworkObserver`、`OpenTelemetryNetworkObserver` 和 `LoggingInterceptor` 都会原样记录。Client 需要发送签名链接时，请使用去掉 query 的自定义 Observer，并且不要在下载 Profile 中加入 `LoggingInterceptor`。
+
 ## 聚合指标
 
 `NetworkMetrics` 是 actor，记录已完成尝试数、成功数、失败数、传输失败数、HTTP 状态码分布和平均耗时。

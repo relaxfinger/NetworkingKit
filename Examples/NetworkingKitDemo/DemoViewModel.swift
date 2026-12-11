@@ -12,6 +12,8 @@ import NetworkingKit
 @MainActor
 final class DemoViewModel: ObservableObject {
     @Published private(set) var restCharacter: RESTCharacter?
+    @Published private(set) var avatarData: Data?
+    @Published private(set) var avatarMessage: String?
     @Published private(set) var graphQLCharacter: GraphQLCharacterPayload.Character?
     @Published private(set) var message = "Choose a request to begin"
     @Published private(set) var isLoading = false
@@ -21,12 +23,15 @@ final class DemoViewModel: ObservableObject {
         return error.localizedDescription(using: AppNetworkClient.shared.defaultProfile.configuration.errorLocalizer)
     }
 
-    func loadRESTCharacter() {
+    /// Loads the character, then its avatar. Pass `.networkOnly` to bypass the cached character.
+    func loadRESTCharacter(cachePolicy: NetworkCachePolicy? = nil) {
         Task {
             beginLoading()
             do {
-                restCharacter = try await GetCharacterRequest(id: DemoConstants.characterID).execute()
+                let character = try await GetCharacterRequest(id: DemoConstants.characterID, cachePolicy: cachePolicy).execute()
+                restCharacter = character
                 graphQLCharacter = nil
+                await loadAvatar(from: character.image)
             } catch { message = localizedMessage(for: error) }
             isLoading = false
         }
@@ -42,6 +47,15 @@ final class DemoViewModel: ObservableObject {
                 if let error = response.errors?.first { message = error.message }
             } catch { message = localizedMessage(for: error) }
             isLoading = false
+        }
+    }
+
+    private func loadAvatar(from link: URL) async {
+        avatarMessage = nil
+        do { avatarData = try await DownloadAvatarRequest(link: link).execute().data }
+        catch {
+            avatarData = nil
+            avatarMessage = localizedMessage(for: error)
         }
     }
 
@@ -99,6 +113,7 @@ final class AppNetworkClient: SharedNetworkClient, @unchecked Sendable {
 
     let baseURL = URL(string: "https://rickandmortyapi.com")!
     let session: URLSession
+    let transport: any NetworkTransport
     private let refreshingAuthentication = RefreshingAuthInterceptor(provider: DemoTokenProvider.shared)
     private let responseCache = DiskResponseCache(
         directory: DemoCacheConfiguration.directory,
@@ -106,18 +121,6 @@ final class AppNetworkClient: SharedNetworkClient, @unchecked Sendable {
     )
     private let circuitBreakers = CircuitBreakerRegistry(failureThreshold: 3, resetTimeout: 20)
     private let networkMetrics = NetworkMetrics()
-
-    var transport: any NetworkTransport {
-        CachingTransport(
-            upstream: RouteCircuitBreakingTransport(
-                upstream: URLSessionTransport(session: session),
-                registry: circuitBreakers
-            ),
-            cache: responseCache,
-            policy: .returnCacheElseLoad,
-            defaultTTL: DemoCacheConfiguration.fallbackTTL
-        )
-    }
 
     var defaultProfile: NetworkClientProfile {
         profile(api: "REST")
@@ -127,6 +130,12 @@ final class AppNetworkClient: SharedNetworkClient, @unchecked Sendable {
         profile(api: "GraphQL")
     }
 
+    /// Omits authentication, because an absolute URL can point at another host.
+    let downloadProfile = NetworkClientProfile(
+        interceptors: [RequestIDInterceptor()],
+        configuration: AppNetworkConfiguration.default
+    )
+
     var observers: [any NetworkObserving] {
         [DemoNetworkObserver(), NetworkMetricsObserver(metrics: networkMetrics)]
     }
@@ -134,7 +143,20 @@ final class AppNetworkClient: SharedNetworkClient, @unchecked Sendable {
 
     private init() {
         let configuration = URLSessionConfiguration.default
-        self.session = URLSession(configuration: configuration)
+        let session = URLSession(configuration: configuration)
+        self.session = session
+        // Build the transport once: request coalescing keeps its in-flight state per instance.
+        self.transport = CachingTransport(
+            upstream: RequestCoalescingTransport(
+                upstream: RouteCircuitBreakingTransport(
+                    upstream: URLSessionTransport(session: session),
+                    registry: circuitBreakers
+                )
+            ),
+            cache: responseCache,
+            policy: .returnCacheElseLoad,
+            defaultTTL: DemoCacheConfiguration.fallbackTTL
+        )
     }
 
     func makeDecoder() -> JSONDecoder {
@@ -232,14 +254,36 @@ struct RESTCharacter: Codable, Sendable {
     let name: String
     let species: String
     let status: String
+    let image: URL
 }
 
 struct GetCharacterRequest: AppNetworkRequest, RestfulRequest {
     typealias Response = RESTCharacter
     private let id: String
+    let cachePolicy: NetworkCachePolicy?
 
-    init(id: String) { self.id = id }
+    init(id: String, cachePolicy: NetworkCachePolicy? = nil) {
+        self.id = id
+        self.cachePolicy = cachePolicy
+    }
     var path: String { "/api/character/\(id)" }
+    var method: HTTPMethod { .get }
+    var queryItems: [URLQueryItem]? { nil }
+    var body: (any Encodable & Sendable)? { nil }
+    var contentType: String? { nil }
+}
+
+// MARK: - Downloads
+
+/// Downloads the raw bytes of a complete link returned by the service.
+struct DownloadAvatarRequest: AppNetworkRequest, RestfulRequest {
+    typealias Response = RawDataResponse
+    let link: URL
+
+    var clientProfile: NetworkClientProfile { client.downloadProfile }
+    var absoluteURL: URL? { link }
+    /// Ignored at run time because `absoluteURL` is set; labels the generated API reference.
+    var path: String { "/api/character/avatar" }
     var method: HTTPMethod { .get }
     var queryItems: [URLQueryItem]? { nil }
     var body: (any Encodable & Sendable)? { nil }
