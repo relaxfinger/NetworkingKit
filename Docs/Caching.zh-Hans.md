@@ -14,7 +14,7 @@
 | `DiskResponseCache` | 跨 App 启动 | 商品目录、文章、基础资料和支持离线的读取 | 超过 `maximumSize` 字节后按最近最少访问的文件淘汰 |
 | `NetworkResponseCaching` | App 自定义 | 加密存储、数据库或自定义失效模型 | App 自定义 |
 
-缓存只能创建一次并由 Client 持有。在 `transport` getter 中临时创建缓存，每次访问都会得到新实例，无法保留内容。
+缓存和 `RequestCoalescingTransport` 都只能创建一次并由 Client 持有。在计算属性 `transport` 中临时创建，每次访问都会得到新实例，既无法保留内容，也无法合并请求。
 
 ```swift
 final class CatalogAPIClient: SharedNetworkClient, @unchecked Sendable {
@@ -24,14 +24,16 @@ final class CatalogAPIClient: SharedNetworkClient, @unchecked Sendable {
     let session = URLSession(configuration: .default)
     let defaultProfile = NetworkClientProfile()
 
+    let transport: any NetworkTransport
+
     private let cache = DiskResponseCache(
         directory: FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("CatalogHTTPResponses", isDirectory: true),
         maximumSize: 50 * 1_024 * 1_024
     )
 
-    var transport: any NetworkTransport {
-        CachingTransport(
+    private init() {
+        transport = CachingTransport(
             upstream: RequestCoalescingTransport(
                 upstream: URLSessionTransport(session: session)
             ),
@@ -92,6 +94,14 @@ let transport = CachingTransport(upstream: upstream, cache: cache)
 `.staleWhileRevalidate(maxStale:)` 会在匹配缓存的过期时间不超过允许窗口时立即返回旧值，并使用非结构化后台任务重新验证。存在 ETag 时会发送 `If-None-Match`；`304` 或新的成功响应都会更新缓存，供下次读取。没有缓存或缓存过旧时，调用方仍会等待上游响应。
 
 应把 `RequestCoalescingTransport` 放在缓存的直接上游，防止多个旧缓存读取触发重复重新验证。后台刷新是尽力而为；如果当前交互必须拿到最新模型，仍应显式使用 `.networkOnly`。
+
+## 缓存下载的文件
+
+`RawDataResponse` 请求遵循同样的规则：成功的 `GET` body 无论什么类型都会被保存。文件下载需要考虑：
+
+- 缓存 key 包含完整 URL。每次签发都会变化的签名链接不会命中缓存，而且每次都会新增条目。
+- `.networkOnly` 只跳过缓存读取，结果仍会保存。不希望保存时，在 Request 的 `headers` 中返回 `["Cache-Control": "no-store"]`。
+- 条目以 JSON 文件保存，占用会大于原文件。大文件很容易把其他条目挤出 `maximumSize`。
 
 ## 与后端约定 HTTP 语义
 

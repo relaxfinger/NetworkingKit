@@ -123,7 +123,13 @@ struct DownloadClipRequest: AccountRequest, RestfulRequest {
 let clip = try await DownloadClipRequest(link: signedLink).execute().data
 ```
 
-使用绝对地址时，所选 profile 的拦截器照常执行。地址的 host 不是 client 自己的服务时，请选择不附带凭据的 profile。
+用于生产环境前请注意：
+
+- 使用绝对地址时，所选 Profile 的拦截器照常执行。地址的 Host 不是 Client 自己的服务时，请选择[不附带凭证的 Profile](ClientProfiles.zh-Hans.md#外部链接使用不带凭证的-profile)。
+- 带签名的链接应让 `queryItems` 保持 `nil`。非空的 query 会替换链接自带的 query，签名也会丢失。
+- `RawDataResponse` 会把整个文件放进内存。特别大的文件请改用 `URLSession` 的下载任务。
+- 空 body 会返回空 `Data`；非成功状态码仍会抛出 `NetworkError`。
+- 下载与[缓存](Caching.zh-Hans.md#缓存下载的文件)、[URL 日志](Observability.zh-Hans.md#带签名的-url)的关系请一并确认。
 
 ## 4. 定义 GraphQL 请求
 

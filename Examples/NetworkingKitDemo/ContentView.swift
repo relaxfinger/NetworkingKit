@@ -21,6 +21,7 @@ struct ContentView: View {
                 Group {
                     if let character = model.restCharacter {
                         VStack(spacing: DemoLayout.resultSpacing) {
+                            avatar
                             Text("REST Character #\(character.id)").font(.headline)
                             Text(character.name).font(.title3.bold())
                             Text("\(character.species) · \(character.status)").foregroundStyle(.secondary)
@@ -41,6 +42,8 @@ struct ContentView: View {
                 HStack {
                     Button("Load REST") { model.loadRESTCharacter() }
                         .buttonStyle(.borderedProminent)
+                    Button("Refresh") { model.loadRESTCharacter(cachePolicy: .networkOnly) }
+                        .buttonStyle(.bordered)
                     Button("Load GraphQL") { model.loadGraphQLCharacter() }
                         .buttonStyle(.bordered)
                 }
@@ -56,13 +59,28 @@ struct ContentView: View {
                 }
                 .multilineTextAlignment(.center)
 
-                Text("NetworkingKit on \(platformName)\nOne client · REST/GraphQL profiles · Metrics")
+                Text("NetworkingKit on \(platformName)\nOne client · REST/GraphQL/download profiles · Metrics")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
             .padding()
             .navigationTitle("NetworkingKit Demo")
+        }
+    }
+
+    /// The raw image bytes downloaded through `RawDataResponse`.
+    @ViewBuilder
+    private var avatar: some View {
+        if let image = model.avatarData.flatMap(Image.init(imageData:)) {
+            image
+                .resizable()
+                .scaledToFit()
+                .frame(width: DemoLayout.avatarSize, height: DemoLayout.avatarSize)
+                .clipShape(Circle())
+                .accessibilityHidden(true)
+        } else if let message = model.avatarMessage {
+            Text(message).font(.footnote).foregroundStyle(.secondary)
         }
     }
 
@@ -77,10 +95,23 @@ struct ContentView: View {
 
 private enum DemoLayout {
     static let iconSize: CGFloat = 52
+    static let avatarSize: CGFloat = 120
     static let verticalSpacing: CGFloat = 20
     static let resultSpacing: CGFloat = 6
     static let localizationSpacing: CGFloat = 4
     static let maximumContentWidth: CGFloat = 420
+}
+
+private extension Image {
+    init?(imageData: Data) {
+        #if os(macOS)
+        guard let image = NSImage(data: imageData) else { return nil }
+        self.init(nsImage: image)
+        #else
+        guard let image = UIImage(data: imageData) else { return nil }
+        self.init(uiImage: image)
+        #endif
+    }
 }
 
 #Preview { ContentView() }

@@ -14,7 +14,7 @@ Caching is a user-experience decision. It can make familiar content appear immed
 | `DiskResponseCache` | Survives relaunch | Catalogs, articles, reference data, and offline-friendly reads | Least recently accessed files after `maximumSize` bytes |
 | `NetworkResponseCaching` | App-defined | Encrypted storage, a database, or a custom invalidation model | App-defined |
 
-Create the cache once and retain it on the client. A cache created inside the `transport` getter is new on every access and cannot preserve entries.
+Create the cache and any `RequestCoalescingTransport` once and retain them on the client. Instances created inside a computed `transport` are new on every access, so they can neither preserve entries nor coalesce requests.
 
 ```swift
 final class CatalogAPIClient: SharedNetworkClient, @unchecked Sendable {
@@ -24,14 +24,16 @@ final class CatalogAPIClient: SharedNetworkClient, @unchecked Sendable {
     let session = URLSession(configuration: .default)
     let defaultProfile = NetworkClientProfile()
 
+    let transport: any NetworkTransport
+
     private let cache = DiskResponseCache(
         directory: FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("CatalogHTTPResponses", isDirectory: true),
         maximumSize: 50 * 1_024 * 1_024
     )
 
-    var transport: any NetworkTransport {
-        CachingTransport(
+    private init() {
+        transport = CachingTransport(
             upstream: RequestCoalescingTransport(
                 upstream: URLSessionTransport(session: session)
             ),
@@ -92,6 +94,14 @@ Only in-flight requests are shared; completed responses are not retained by this
 `.staleWhileRevalidate(maxStale:)` returns an expired matching entry immediately when it is within the allowed stale window. NetworkingKit then revalidates the entry in an unstructured background task. An ETag is sent as `If-None-Match`, and either a `304` or a new successful response updates the cache for the next read. When no entry exists or it is older than `maxStale`, the caller waits for the upstream response.
 
 Place `RequestCoalescingTransport` directly upstream of the cache to prevent simultaneous stale reads from creating duplicate revalidations. Background revalidation is best-effort and does not replace an explicit `.networkOnly` refresh when the UI must receive the fresh model in the current interaction.
+
+## Cache downloaded files
+
+`RawDataResponse` requests follow the same rules: a successful `GET` body is stored, whatever its type. For files, consider:
+
+- The cache key contains the full URL. A signed link that changes on every issue never hits the cache and adds a new entry each time.
+- `.networkOnly` skips the cached read but still stores the result. To skip storage, return `["Cache-Control": "no-store"]` from the request's `headers`.
+- Entries are JSON files, so the stored size is larger than the original. Large files can quickly evict other entries from `maximumSize`.
 
 ## Coordinate HTTP semantics with the backend
 
